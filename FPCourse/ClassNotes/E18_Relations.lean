@@ -94,22 +94,41 @@ def RelReflexive (r : Rel α α) : Prop := ∀ a, r a a
 -- Symmetric: if a is related to b then b is related to a
 def RelSymmetric (r : Rel α α) : Prop := ∀ a b, r a b → r b a
 
+-- Antisymmetric: if a is related to b and b is related to a, they're equal
+def RelAntisymmetric (r : Rel α α) : Prop := ∀ a b, r a b → r b a → a = b
+
+-- Asymmetric: if a is related to b, then b is never related to a
+def RelAsymmetric (r : Rel α α) : Prop := ∀ a b, r a b → ¬ r b a
+
 -- Transitive: r a b and r b c implies r a c
 def RelTransitive (r : Rel α α) : Prop := ∀ a b c, r a b → r b c → r a c
 
--- An equivalence relation satisfies all three:
+-- An equivalence relation satisfies reflexivity, symmetry, and transitivity:
 def Equivalence' (r : Rel α α) : Prop :=
   RelReflexive r ∧ RelSymmetric r ∧ RelTransitive r
 
--- ≤ on Nat is reflexive and transitive but not symmetric:
+-- ≤ on Nat is reflexive and transitive but not symmetric. Rather than just
+-- citing Nat.le_refl and Nat.le_trans, these proofs build the witnesses
+-- directly: Nat.le is itself an inductive type with constructors `refl` and
+-- `step`, so reflexivity is just the constructor, and transitivity recurses
+-- on the proof that b ≤ c, exactly as Nat.le_trans does internally.
 example : RelReflexive (· ≤ · : Rel Nat Nat) :=
-  fun a => Nat.le_refl a
+  fun _ => Nat.le.refl
 
 example : RelTransitive (· ≤ · : Rel Nat Nat) :=
-  fun _ _ _ => Nat.le_trans
+  fun a _ _ hab hbc =>
+    hbc.rec (motive := fun c _ => a ≤ c) hab (fun _ ih => ih.step)
 
 example : ¬ RelSymmetric (· ≤ · : Rel Nat Nat) :=
   fun h => absurd (h 0 1 (Nat.zero_le 1)) (by decide)
+
+-- ≤ on Nat is antisymmetric: a ≤ b and b ≤ a forces a = b
+example : RelAntisymmetric (· ≤ · : Rel Nat Nat) :=
+  fun _ _ => Nat.le_antisymm
+
+-- < on Nat is asymmetric: a < b rules out b < a
+example : RelAsymmetric (· < · : Rel Nat Nat) :=
+  fun _ _ => Nat.lt_asymm
 
 -- = on Nat is an equivalence relation:
 example : Equivalence' (· = · : Rel Nat Nat) :=
@@ -287,6 +306,7 @@ in `α`, `β`, `γ`. Why does the definition quantify over a bridging `b : β`?
 What would the composition mean if `β` were empty? Give a different definition
 with the same type to show that the type alone does not require composition.
 This echoes the free theorems of Week 7 (§7.2). No code to submit.
+
 ---
 
 **[E18.5]** · *specification writing + decidability identification* · tier 1 · **stretch** · target `IsPrefix`

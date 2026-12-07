@@ -52,7 +52,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f19509dd.js";
+            window.path_to_searchindex_js = "searchindex-3a967fb1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-a6406fcc.js"></script>
@@ -341,7 +341,7 @@
 <div><a class="cover-cta" href="#greetingss">Boot!</a></div>
 
     
-<div class="cover-status">Semper crescens · Commit <span class="cover-commit">12bfb5a</span></div>
+<div class="cover-status">Semper crescens · Commit <span class="cover-commit">eb61ee7</span></div>
 
   </div>
 
@@ -10917,22 +10917,41 @@ def RelReflexive (r : Rel α α) : Prop := ∀ a, r a a
 -- Symmetric: if a is related to b then b is related to a
 def RelSymmetric (r : Rel α α) : Prop := ∀ a b, r a b → r b a
 
+-- Antisymmetric: if a is related to b and b is related to a, they're equal
+def RelAntisymmetric (r : Rel α α) : Prop := ∀ a b, r a b → r b a → a = b
+
+-- Asymmetric: if a is related to b, then b is never related to a
+def RelAsymmetric (r : Rel α α) : Prop := ∀ a b, r a b → ¬ r b a
+
 -- Transitive: r a b and r b c implies r a c
 def RelTransitive (r : Rel α α) : Prop := ∀ a b c, r a b → r b c → r a c
 
--- An equivalence relation satisfies all three:
+-- An equivalence relation satisfies reflexivity, symmetry, and transitivity:
 def Equivalence' (r : Rel α α) : Prop :=
   RelReflexive r ∧ RelSymmetric r ∧ RelTransitive r
 
--- ≤ on Nat is reflexive and transitive but not symmetric:
+-- ≤ on Nat is reflexive and transitive but not symmetric. Rather than just
+-- citing Nat.le_refl and Nat.le_trans, these proofs build the witnesses
+-- directly: Nat.le is itself an inductive type with constructors `refl` and
+-- `step`, so reflexivity is just the constructor, and transitivity recurses
+-- on the proof that b ≤ c, exactly as Nat.le_trans does internally.
 example : RelReflexive (· ≤ · : Rel Nat Nat) :=
-  fun a =&gt; Nat.le_refl a
+  fun _ =&gt; Nat.le.refl
 
 example : RelTransitive (· ≤ · : Rel Nat Nat) :=
-  fun _ _ _ =&gt; Nat.le_trans
+  fun a _ _ hab hbc =&gt;
+    hbc.rec (motive := fun c _ =&gt; a ≤ c) hab (fun _ ih =&gt; ih.step)
 
 example : ¬ RelSymmetric (· ≤ · : Rel Nat Nat) :=
   fun h =&gt; absurd (h 0 1 (Nat.zero_le 1)) (by decide)
+
+-- ≤ on Nat is antisymmetric: a ≤ b and b ≤ a forces a = b
+example : RelAntisymmetric (· ≤ · : Rel Nat Nat) :=
+  fun _ _ =&gt; Nat.le_antisymm
+
+-- &lt; on Nat is asymmetric: a &lt; b rules out b &lt; a
+example : RelAsymmetric (· &lt; · : Rel Nat Nat) :=
+  fun _ _ =&gt; Nat.lt_asymm
 
 -- = on Nat is an equivalence relation:
 example : Equivalence' (· = · : Rel Nat Nat) :=
@@ -11066,11 +11085,12 @@ same way:</p>
 <p>Why is the general <code>IsOrder (· ≤ ·)</code> statement itself <strong>not</strong> <code>decide</code>-checkable?</p>
 <hr>
 <p><strong>[E18.4]</strong> · <em>type reading (free theorems)</em> · tier 2 · <strong>stretch</strong></p>
-<h2 id="look-at-the-type-of-relcomp-namely-rel-α-β--rel-β-γ--rel-α-γ-polymorphic-in-α-β-γ-why-does-the-definition-quantify-over-a-bridging-b--β-what-would-the-composition-mean-if-β-were-empty-give-a-different-definition-with-the-same-type-to-show-that-the-type-alone-does-not-require-composition-this-echoes-the-free-theorems-of-week-7-72-no-code-to-submit"><a class="header" href="#look-at-the-type-of-relcomp-namely-rel-α-β--rel-β-γ--rel-α-γ-polymorphic-in-α-β-γ-why-does-the-definition-quantify-over-a-bridging-b--β-what-would-the-composition-mean-if-β-were-empty-give-a-different-definition-with-the-same-type-to-show-that-the-type-alone-does-not-require-composition-this-echoes-the-free-theorems-of-week-7-72-no-code-to-submit">Look at the type of <code>relComp</code>, namely <code>Rel α β → Rel β γ → Rel α γ</code>, polymorphic
+<p>Look at the type of <code>relComp</code>, namely <code>Rel α β → Rel β γ → Rel α γ</code>, polymorphic
 in <code>α</code>, <code>β</code>, <code>γ</code>. Why does the definition quantify over a bridging <code>b : β</code>?
 What would the composition mean if <code>β</code> were empty? Give a different definition
 with the same type to show that the type alone does not require composition.
-This echoes the free theorems of Week 7 (§7.2). No code to submit.</a></h2>
+This echoes the free theorems of Week 7 (§7.2). No code to submit.</p>
+<hr>
 <p><strong>[E18.5]</strong> · <em>specification writing + decidability identification</em> · tier 1 · <strong>stretch</strong> · target <code>IsPrefix</code></p>
 <p>Define the relation <code>IsPrefix : Rel (List α) (List α)</code> — <code>xs</code> is a prefix of <code>ys</code> when some
 <code>zs</code> extends it:</p>
