@@ -7,20 +7,43 @@ namespace E18
 # Relations
 
 In [Sets](./E17_Sets.md), membership was a proposition about one element.
-Relations use a proposition about two elements.
+Relations use a proposition about two or more elements.
 
-A *relation* between types `α` and `β` is a predicate on pairs:
+In traditional mathematics, a relation on a sequence of sets, `S1, S2, ...,
+Sn`, is a set of tuples from the product set, `S1 × S2 × ... × Sn`. Under
+this definition, a relation on just one set is a set of 1-tuples, one for
+each element of the set. This tuple set is isomorphic to the original set,
+and mathematicians are generally satisfied to ignore this distinction as a
+technicality.
+
+In the type theory of Lean and related proof assistants, we generally
+represent a set as a (membership) predicate on the values of one member
+type. We now generalize to n-ary relations, representing them as predicates
+with n type parameters.
+
+A particularly important case is where `n = 2`. We call such relations
+*binary* relations. If the two types are distinct, we obtain *heterogeneous*
+relations; and if the same, *homogeneous*. The homogeneous case is an
+especially important case, as such relations are *composable*.
+
+A binary relation between types `α` and `β` is thus a predicate on pairs:
 
 ```lean
 abbrev Rel (α β : Type*) := α → β → Prop
 ```
 
 A term `r : Rel α β` applied to `a : α` and `b : β` gives a proposition
-`r a b`: the claim that `a` and `b` are related.
+`r a b`: the claim that `a` and `b` are related. Viewed through the tuple
+definition above, `r` is equally a set of pairs, `Set (α × β)`, tested by
+applying `r` to the components of a pair `(a, b)`.
 
-A set `Set α` is a unary predicate. A binary relation `Rel α β` can also be
-viewed as a set of pairs, `Set (α × β)`, by testing a pair `(a, b)` with `r a b`.
-When the two argument types are the same, `Rel α α` is a *homogeneous relation*.
+Finally, the major emphasis in this chapter is on the formal definition of
+properties of relations, of binary relations more specifically, and of
+homogeneous binary relations in particular. You have already learned that
+such a relation can have the property of being single valued. Such a
+relation then represents a function, for which, given a first "input"
+argument, `a`, there is never more than one distinct second element, `b`,
+with the pair satisfying the membership predicate.
 ```lean
 -- A binary relation is a curried predicate.
 abbrev Rel (α β : Type*) := α → β → Prop
