@@ -158,6 +158,77 @@ example : Equivalence' (· = · : Rel Nat Nat) :=
 #eval decide ((2 : Nat) = 2 ∧ ((2 : Nat) = 3 → (3 : Nat) = 2))   -- predict first
 ```
 
+## Orders
+
+A homogeneous relation that is reflexive, antisymmetric, and transitive is
+called a *partial order* — "partial" because two elements need not be
+comparable at all. If, in addition, *every* pair of elements is comparable
+(one relates to the other, possibly both when they're equal), the order is
+*total* (also called *linear*). `≤` on `Nat` is total: any two natural
+numbers are comparable. Divisibility, `∣`, on `Nat` is only partial: `2`
+and `3` are each unrelated to the other.
+```lean
+def RelPartialOrder (r : Rel α α) : Prop :=
+  RelReflexive r ∧ RelAntisymmetric r ∧ RelTransitive r
+
+def RelTotalOrder (r : Rel α α) : Prop :=
+  RelPartialOrder r ∧ ∀ a b, r a b ∨ r b a
+
+-- ≤ on Nat is a partial order, and in fact total:
+example : RelPartialOrder (· ≤ · : Rel Nat Nat) :=
+  ⟨fun _ => Nat.le.refl,
+   fun _ _ => Nat.le_antisymm,
+   fun a _ _ hab hbc => hbc.rec (motive := fun c _ => a ≤ c) hab (fun _ ih => ih.step)⟩
+
+example : RelTotalOrder (· ≤ · : Rel Nat Nat) :=
+  ⟨⟨fun _ => Nat.le.refl,
+    fun _ _ => Nat.le_antisymm,
+    fun a _ _ hab hbc => hbc.rec (motive := fun c _ => a ≤ c) hab (fun _ ih => ih.step)⟩,
+   Nat.le_total⟩
+
+-- ∣ on Nat is a partial order but not total: 2 and 3 are incomparable
+example : ¬ RelTotalOrder (· ∣ · : Rel Nat Nat) :=
+  fun ⟨_, htotal⟩ =>
+    (htotal 2 3).elim (fun h => absurd h (by decide)) (fun h => absurd h (by decide))
+```
+
+> **Checkpoint — totality.** `RelTotalOrder r` adds `∀ a b, r a b ∨ r b a` to a partial
+> order. **Predict** whether `2 ∣ 3` or `3 ∣ 2` holds — neither should — then check.
+```lean
+#eval decide (¬ ((2 : Nat) ∣ 3) ∧ ¬ ((3 : Nat) ∣ 2))   -- predict first (⇒ ∣ is not total)
+```
+
+A *well-founded* order has no infinite strictly descending chain
+`a0, a1, a2, ...` with `a0` "above" `a1` "above" `a2`, and so on forever.
+Equivalently (and this is how Lean's library states it), every element is
+*accessible*: reachable by only finitely many descending steps from
+"below." `<` on `Nat` is well-founded — you cannot step down from a natural
+number forever, since `0` has nothing below it. `<` on `Int`, by contrast,
+is *not* well-founded: `0 > -1 > -2 > ...` descends forever.
+
+Well-foundedness is exactly the property that makes recursion well-defined.
+When you write a recursive function, Lean must rule out the possibility
+that it unfolds forever on some input — a definition that compiles but never
+finishes would make every type inhabited (from `False`, trivially) and
+collapse the logic. Lean's termination checker works by finding a
+*measure*: a function from the argument(s) to some type equipped with a
+well-founded relation (`Nat` and `<` by default), together with a proof
+that the measure strictly decreases on every recursive call. Structural
+recursion (recursing on a smaller constructor argument, as with `List` or
+`Nat`) is just the common case where this measure and its well-foundedness
+proof are inferred automatically; `termination_by` and `decreasing_by` let
+you supply them yourself when the recursion is not structural. Either way,
+the well-founded relation is *why* the recursive call is on strictly
+smaller input than the one you started with, so the chain of calls cannot
+descend forever and must reach a base case.
+```lean
+def RelWellFounded (r : Rel α α) : Prop := WellFounded r
+
+-- < on Nat is well-founded: this is exactly what licenses recursion that
+-- decreases a Nat-valued measure, e.g. structural recursion on Nat itself.
+example : RelWellFounded (· < · : Rel Nat Nat) := Nat.lt_wfRel.wf
+```
+
 ## Relational composition and image
 
 *Composition* of relations: following `r` and then `s` relates `a` to `c`
